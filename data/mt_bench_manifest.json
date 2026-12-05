@@ -1,0 +1,14 @@
+{
+  "downloaded": "2026-12-05",
+  "sources": {
+    "question.jsonl": "https://raw.githubusercontent.com/lm-sys/FastChat/main/fastchat/llm_judge/data/mt_bench/question.jsonl",
+    "human.jsonl": "huggingface.co/datasets/lmsys/mt_bench_human_judgments (split: human)",
+    "gpt4_pair.jsonl": "huggingface.co/datasets/lmsys/mt_bench_human_judgments (split: gpt4_pair)"
+  },
+  "licence": "lmsys/mt_bench_human_judgments: CC-BY-4.0 (credit LMSYS)",
+  "sha256": {
+    "question.jsonl": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7",
+    "human.jsonl": "128e2c1c20f9f5fba6d7277746cfdeb8c2acdcecba5f4b28a8262b056f2275f6",
+    "gpt4_pair.jsonl": "4fe7430d8a57f25219e7009b6a699e01f8ffacc3aa43dae4e24cb088ec4f918c"
+  }
+}

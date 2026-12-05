@@ -14,8 +14,9 @@ The local Qwen model fails unless Ollama is running; that's expected.
 Needs GROQ_API_KEY in .env (see .env.example).
 """
 
-from switchboard import Message
+from switchboard import AllModelsFailedError, Message
 
+from judge_the_judge.errors import RejectedResponse
 from judge_the_judge.gateway import make_gateway
 from judge_the_judge.roster import load_roster
 
@@ -28,7 +29,7 @@ def main() -> None:
     for alias in load_roster().entries:
         try:
             result = gateway.call(alias, PROMPT)
-        except Exception as error:
+        except (AllModelsFailedError, RejectedResponse) as error:
             print(f"FAIL  {alias}: {type(error).__name__}: {error}\n")
             continue
 
