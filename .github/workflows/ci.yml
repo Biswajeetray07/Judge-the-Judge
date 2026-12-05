@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only access is all this workflow needs
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+
+    # Windows is included on purpose, as in Switchboard's CI: SQLite file
+    # locking problems only show up there.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          # The oldest Python the project supports (pyproject: >=3.12).
+          # Local development runs a newer one, so both ends are covered.
+          python-version: "3.12"
+
+      - name: Install dependencies (exactly as in uv.lock)
+        # Switchboard is downloaded from its public GitHub repo
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Run tests
+        # No API keys needed: every test uses a fake Switchboard
+        run: uv run pytest -v

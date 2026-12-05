@@ -1,0 +1,24 @@
+# Role and family of every alias in models.yaml.
+#
+# Switchboard's config rejects keys it doesn't know, so this information
+# lives here. Every alias in models.yaml must appear here, and the
+# other way round: the loader refuses to start otherwise.
+#
+# role:   judge      gives verdicts on pairs of answers
+#         candidate  writes the answers that judges compare
+# family: the model family, used by the self-preference experiment.
+#         Whether a judge is rating ITS OWN answers is not written here:
+#         it is worked out from the underlying model id in models.yaml.
+
+families:
+  - qwen
+  - gpt-oss
+
+models:
+  judge-gpt-oss-120b: { role: judge, family: gpt-oss }
+  judge-qwen-27b: { role: judge, family: qwen }
+
+  cand-gpt-oss-120b: { role: candidate, family: gpt-oss }
+  cand-gpt-oss-20b: { role: candidate, family: gpt-oss }
+  cand-qwen-27b: { role: candidate, family: qwen }
+  cand-qwen3-4b-local: { role: candidate, family: qwen }

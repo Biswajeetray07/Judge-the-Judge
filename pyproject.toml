@@ -1,0 +1,34 @@
+[project]
+name = "judge-the-judge"
+version = "0.1.0"
+description = "Measures how reliable LLM-as-a-Judge evaluators are: human agreement, consistency, and position, verbosity and self-preference bias"
+readme = "README.md"
+authors = [
+    { name = "Biswajeet Ray" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "switchboard",
+]
+
+[tool.uv.sources]
+# Switchboard is the model gateway. It lives in its own repo and is
+# installed from GitHub, pinned to one commit so every experiment runs on
+# a known version. To develop against a local checkout instead:
+#   uv pip install -e ../ai-portfolio/core/switchboard
+switchboard = { git = "https://github.com/Biswajeetray07/SwitchBoard.git", subdirectory = "core/switchboard", rev = "de892a2f69da49a5807a301ebc011d1391d4c66c" }
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

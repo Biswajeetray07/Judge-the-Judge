@@ -1,0 +1,125 @@
+# Switchboard config for Judge the Judge.
+#
+# Same format as Switchboard's own models.yaml, loaded through its
+# `config_path` option. Two rules differ from Switchboard's defaults:
+#
+# 1. NO FALLBACK. Every alias lists exactly one model. If a call to a
+#    model fails, it fails: a silent switch to another model would record
+#    the wrong author for an answer or the wrong judge for a verdict, and
+#    corrupt self-preference and agreement results. The Gateway also
+#    rejects any response with fell_back=True, as a second safety net.
+#
+# 2. ONE ENTRY PER ROLE. A model used both as a judge and as a candidate
+#    gets two entries with different settings:
+#      judges      temperature 0    -> as consistent as the model allows
+#      candidates  temperature 0.7  -> normal, varied answers
+#
+# Families and roles are recorded in roster.yaml, because Switchboard's
+# config rejects keys it doesn't know.
+
+providers:
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+
+  ollama:
+    base_url: http://localhost:11434/v1
+    # A cold start loads the model from disk first (measured up to 94 s)
+    timeout_seconds: 180
+    # A local server that is down won't come back after a short wait
+    max_attempts: 1
+
+# Prices: USD per 1 million tokens at Groq's paid rates, copied from
+# Switchboard's models.yaml (checked 2026-11-29). On the free tier the
+# real cost is $0; we track what the calls WOULD cost.
+#
+# max_tokens: gpt-oss counts its hidden reasoning tokens against this
+# cap, so judges get 4096. A low cap can end the reply before any visible
+# answer is written.
+models:
+  # ---- Judges -------------------------------------------------------
+  judge-gpt-oss-120b:
+    provider: groq
+    id: openai/gpt-oss-120b
+    price_per_million:
+      input: 0.15
+      output: 0.60
+    request_params:
+      temperature: 0
+      max_tokens: 4096
+
+  judge-qwen-27b:
+    provider: groq
+    id: qwen/qwen3.8-27b
+    price_per_million: # preview model: price may change
+      input: 0.80
+      output: 4.00
+    request_params:
+      temperature: 0
+      max_tokens: 4096
+
+  # ---- Candidates ---------------------------------------------------
+  cand-qwen-27b:
+    provider: groq
+    id: qwen/qwen3.8-27b
+    price_per_million: # preview model: price may change
+      input: 0.80
+      output: 4.00
+    request_params:
+      temperature: 0.7
+      max_tokens: 2048
+
+  # Same model as judge-gpt-oss-120b: lets gpt-oss judge its OWN answers,
+  # just as Qwen-27B does. Then both families get a "self" test (judge
+  # rates its own answers) and a "sibling" test (judge rates a smaller
+  # model of its family). Without it, only Qwen would be tested on itself.
+  cand-gpt-oss-120b:
+    provider: groq
+    id: openai/gpt-oss-120b
+    price_per_million:
+      input: 0.15
+      output: 0.60
+    request_params:
+      temperature: 0.7
+      # More room than the other candidates: reasoning tokens count
+      # against this cap, and it keeps Groq's default (medium) effort
+      max_tokens: 4096
+
+  cand-gpt-oss-20b:
+    provider: groq
+    id: openai/gpt-oss-20b
+    price_per_million:
+      input: 0.075
+      output: 0.30
+    request_params:
+      temperature: 0.7
+      max_tokens: 2048
+      reasoning_effort: low
+
+  cand-qwen3-4b-local:
+    provider: ollama
+    # The "instruct" build never thinks, so it answers quickly on a CPU
+    id: qwen3:4b-instruct
+    price_per_million:
+      input: 0
+      output: 0
+    request_params:
+      temperature: 0.7
+      max_tokens: 2048
+
+# One alias per model entry, same name, exactly one model each.
+aliases:
+  judge-gpt-oss-120b: [judge-gpt-oss-120b]
+  judge-qwen-27b: [judge-qwen-27b]
+  cand-qwen-27b: [cand-qwen-27b]
+  cand-gpt-oss-120b: [cand-gpt-oss-120b]
+  cand-gpt-oss-20b: [cand-gpt-oss-20b]
+  cand-qwen3-4b-local: [cand-qwen3-4b-local]
+
+retry:
+  max_attempts: 3
+  backoff_seconds:
+    - 1
+    - 2
+    - 4
+  timeout_seconds: 60
