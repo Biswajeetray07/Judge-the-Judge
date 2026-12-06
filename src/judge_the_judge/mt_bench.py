@@ -44,6 +44,7 @@ def file_sha256(path: Path) -> str:
     """
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
+
 WINNER_TO_VERDICT = {
     "model_a": Verdict.A,
     "model_b": Verdict.B,
@@ -58,6 +59,9 @@ class Question(BaseModel):
     question_id: int
     category: str
     turns: list[str]
+    # Reference answers, one per turn. Present for maths, reasoning and
+    # coding (and a few others); the judge sees it for those categories.
+    reference: list[str] | None = None
 
 
 class Vote(BaseModel):

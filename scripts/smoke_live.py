@@ -2,6 +2,7 @@
 Live check: one short real call per model, through the real Gateway.
 
 Run it by hand (never in CI): uv run python scripts/smoke_live.py
+Only some models:              uv run python scripts/smoke_live.py <alias> ...
 
 It confirms, for every alias in configs/models.yaml:
 - the provider accepts our settings (temperature, max_tokens, ...);
@@ -14,6 +15,8 @@ The local Qwen model fails unless Ollama is running; that's expected.
 Needs GROQ_API_KEY in .env (see .env.example).
 """
 
+import sys
+
 from switchboard import AllModelsFailedError, Message
 
 from judge_the_judge.errors import RejectedResponse
@@ -25,8 +28,10 @@ PROMPT = [Message(role="user", content="Reply with exactly five words saying hel
 
 def main() -> None:
     gateway = make_gateway()
+    # Aliases given on the command line, or every alias in the roster
+    aliases = sys.argv[1:] or list(load_roster().entries)
 
-    for alias in load_roster().entries:
+    for alias in aliases:
         try:
             result = gateway.call(alias, PROMPT)
         except (AllModelsFailedError, RejectedResponse) as error:

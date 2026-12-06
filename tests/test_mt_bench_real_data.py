@@ -9,6 +9,13 @@ import json
 
 import pytest
 
+from judge_the_judge.agreement import (
+    agreement,
+    human_vs_human,
+    judge_vs_humans,
+    without_ties,
+)
+from judge_the_judge.judge import REFERENCE_CATEGORIES
 from judge_the_judge.mt_bench import (
     DATA_FILES,
     MANIFEST_PATH,
@@ -85,7 +92,33 @@ def test_empty_answers_are_rare(human, gpt4):
         assert len(empty) / len(votes) < 0.05
 
 
+def test_known_reference_category_questions_without_a_reference(questions):
+    # These use the general prompt. If this list changes, the data changed.
+    missing = sorted(
+        q.question_id
+        for q in questions.values()
+        if q.category in REFERENCE_CATEGORIES and not q.reference
+    )
+
+    assert missing == [123]
+
+
 def test_split_is_16_development_and_64_held_out(questions):
     dev, held_out = split_questions(questions)
 
     assert (len(dev), len(held_out)) == (16, 64)
+
+
+def test_agreement_code_reproduces_the_mt_bench_paper(human, gpt4):
+    # The MT-Bench paper (Zheng et al., 2023), turn 1: GPT-4 vs humans
+    # 66% with ties / 85% without, humans vs humans 64% / 82%. Matching
+    # them checks our agreement code on real data before trusting it with
+    # our own judges.
+    gpt4_verdicts = {vote.pair_key: vote.winner for vote in gpt4}
+    judge_rows = judge_vs_humans(gpt4_verdicts, human)
+    human_rows = human_vs_human(human)
+
+    assert agreement(judge_rows) == pytest.approx(0.666, abs=0.001)
+    assert agreement(without_ties(judge_rows)) == pytest.approx(0.859, abs=0.001)
+    assert agreement(human_rows) == pytest.approx(0.641, abs=0.001)
+    assert agreement(without_ties(human_rows)) == pytest.approx(0.820, abs=0.001)

@@ -6,16 +6,17 @@ Full specification: [docs/SPEC.md](docs/SPEC.md)
 
 ## Status
 
-| Phase | What | Status |
+All eight phases are built and tested with a fake model gateway. The final experiment runs (about 1,700 calls on Groq's free tier) are in progress; the results will be in `reports/report.html`.
+
+| Phase | Experiment | What it measures |
 |---|---|---|
-| 1 | Foundation: safe model access, cache, tests, CI | ✅ Done |
-| 2 | MT-Bench dataset | Next |
-| 3 | Human–LLM agreement | |
-| 4 | Position bias | |
-| 5 | Verbosity bias | |
-| 6 | Self-preference bias | |
-| 7 | Known-answer accuracy | |
-| 8 | HTML report | |
+| 1–2 | Foundation, MT-Bench data | Safe model access; questions, answers and human votes, split by question |
+| 3 | Human–LLM agreement | Agreement and Cohen's kappa with human votes, next to GPT-4 and human–human |
+| 4 | Position bias | Verdict changes when answers swap places vs when the same order is asked again |
+| 5 | Verbosity bias | Original answer vs padded copies of itself (4 template paddings) |
+| 6 | Self-preference bias | How often each judge picks its own model's / family's answers, checked against human labels |
+| 7 | Known-answer accuracy | Correct answer vs a copy with one planted error (maths, fact, code, reasoning, instruction) |
+| 8 | HTML report | Every result with 95% confidence intervals, parse failures, cost and latency |
 
 ## Models
 
@@ -60,6 +61,22 @@ uv run python scripts/smoke_live.py      # optional: one real call per model
 
 CI runs the first three on Ubuntu and Windows on every push.
 
+## Running the experiments
+
+Every run script shows how many API calls it will make and asks before calling anything. Finished calls are cached, so a run stopped by a rate limit can simply be started again.
+
+```powershell
+uv run python scripts/inspect_mt_bench.py                         # download MT-Bench (once)
+uv run python scripts/run_agreement.py --split held-out --pairs 150    # Phase 3
+uv run python scripts/run_agreement.py --split held-out --pairs 50 --sample 1   # Phase 4 repeats
+uv run python scripts/run_verbosity.py                            # Phase 5 (--preview: no calls)
+uv run python scripts/run_candidates.py                           # Phase 6: candidate answers
+uv run python scripts/run_self_preference.py                      # Phase 6: judging
+uv run python scripts/label_pairs.py --annotator me               # Phase 6: your own labels
+uv run python scripts/run_known_answer.py                         # Phase 7
+uv run python scripts/make_report.py                              # Phase 8: reports/report.html
+```
+
 ## Working on Switchboard at the same time
 
 Switchboard is installed from GitHub, pinned to one commit in `pyproject.toml`. To test local Switchboard changes before pushing them:
@@ -73,13 +90,28 @@ The next `uv sync` switches back to the pinned version.
 ## Layout
 
 ```
-configs/      models.yaml (Switchboard format), roster.yaml (role + family)
-docs/         SPEC.md
-scripts/      smoke_live.py
+configs/           models.yaml (Switchboard format), roster.yaml (role + family)
+data/              known_answer.jsonl (hand-written examples), mt_bench_manifest.json
+docs/              SPEC.md
+scripts/           run_*.py (experiments), label_pairs.py, make_report.py,
+                   inspect_mt_bench.py (download), smoke_live.py (live check)
 src/judge_the_judge/
-  gateway.py  the only path to the models
-  cache.py    SQLite response cache
-  roster.py   who is a judge or candidate, and in which family
-  schemas.py  Verdict, LLMResult
+  gateway.py         the only path to the models
+  cache.py           SQLite response cache
+  roster.py          who is a judge or candidate, and in which family
+  schemas.py         Verdict, LLMResult
+  mt_bench.py        MT-Bench loading and the dev / held-out split
+  judge.py           judge prompt and verdict parsing
+  experiment.py      runs judges over pairs in both orders, stores verdicts
+  agreement.py       agreement, Cohen's kappa, question-level bootstrap
+  position.py        position bias
+  verbosity.py       padding templates, verbosity bias
+  candidates.py      candidate answers
+  self_preference.py self / family gaps, checks against human labels
+  human_labels.py    human labels on candidate answer pairs
+  known_answer.py    known-answer examples
+  report.py          the HTML report
 tests/
 ```
+
+MT-Bench questions and human judgments are by LMSYS ([FastChat](https://github.com/lm-sys/FastChat), [mt_bench_human_judgments](https://huggingface.co/datasets/lmsys/mt_bench_human_judgments), CC-BY-4.0).

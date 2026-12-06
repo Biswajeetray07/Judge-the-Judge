@@ -56,7 +56,12 @@ models:
       output: 4.00
     request_params:
       temperature: 0
-      max_tokens: 4096
+      # Below Groq's free-tier limit of 1000 OUTPUT tokens per minute for
+      # this preview model (not shown in the console; found 2026-12-06).
+      # A longer reply is refused outright ("Request too large"). Qwen
+      # doesn't reason in hidden tokens, so 900 is plenty for the JSON
+      # verdict; a reply cut off at the cap is caught by the parse retry.
+      max_tokens: 900
 
   # ---- Candidates ---------------------------------------------------
   cand-qwen-27b:
